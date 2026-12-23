@@ -22,7 +22,7 @@ if(require.main===module)(async()=>{
   assert.equal(boot.version,JSON.parse(fs.readFileSync(path.join(root,'app-info.json'),'utf8')).version);assert.equal(boot.runtime,'C# + WebView2');assert.equal(boot.queue,0);assert.equal(boot.cli,'');
   await client.js("document.getElementById('settings-open').click();document.querySelector('[data-agent-choice=B]').click();document.getElementById('apply-settings').click()");await delay(400);
   assert.match(await client.js("document.querySelector('.brand img').src"),/archer\/01.png$/);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(folder,'settings.json'),'utf8')).agentCharacter,'B');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(folder,'data','settings.json'),'utf8')).agentCharacter,'B');
   await client.js("window.mobi.call('show-progress')");await delay(400);
   const targets=await (await fetch(`http://127.0.0.1:${debug}/json`)).json();assert.ok(targets.find(t=>t.url==='https://mobinote.example/ui/progress.html'));
   const popup=await connect(debug,'https://mobinote.example/ui/progress.html');await delay(300);

@@ -15,6 +15,6 @@ test('trace toggle discards pending records and resumes with a fresh snapshot',(
  r.record('agent-frame',{message:'same'});r.setEnabled(false);assert.equal(cancelled,1);assert.equal(r.rows.length,0);r.record('agent-frame',{});r.flush();assert.equal(sent,0);
  r.setEnabled(true);r.record('agent-frame',{message:'same'});r.flush();assert.equal(sent,1);
 });
-test('trace preference defaults off and survives saved settings',()=>{
- const {Engine}=require('../lib/engine.cjs'),{FakeCli}=require('./fake-cli.cjs');const e=new Engine(new FakeCli());assert.equal(e.snapshot().preferences.agentTraceEnabled,false);e.preferences.agentTraceEnabled=true;const restored=new Engine(new FakeCli(),e.persistent());assert.equal(restored.snapshot().preferences.agentTraceEnabled,true);
+test('trace preference defaults on and survives an explicit opt-out',()=>{
+ const {Engine}=require('../lib/engine.cjs'),{FakeCli}=require('./fake-cli.cjs');const e=new Engine(new FakeCli());assert.equal(e.snapshot().preferences.agentTraceEnabled,true);e.preferences.agentTraceEnabled=false;const restored=new Engine(new FakeCli(),e.persistent());assert.equal(restored.snapshot().preferences.agentTraceEnabled,false);
 });

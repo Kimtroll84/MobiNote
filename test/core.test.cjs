@@ -11,8 +11,8 @@ async function fixture(options = {}) {
   await e.connect();return { e, cli, db };
 }
 test('game-sourced catalog covers every item and retains same-name recipe alternatives', () => {
-  assert.equal(new Set(M.catalog.crafts.map(r => r.name)).size, 1758);assert.equal(M.catalog.crafts.length, 1838);
-  assert.equal(new Set(M.catalog.materials.map(r => r.name)).size, 87);assert.equal(M.catalog.materials.length, 91);
+  assert.equal(new Set(M.catalog.crafts.map(r => r.name)).size, 1918);assert.equal(M.catalog.crafts.length, 2076);
+  assert.equal(new Set(M.catalog.materials.map(r => r.name)).size, 98);assert.equal(M.catalog.materials.length, 114);
   assert.ok([...M.catalog.crafts, ...M.catalog.materials].every(r => r.ingredients.length && r.ingredients.every(i => Number.isSafeInteger(i.required) && i.required > 0)));
   assert.equal(M.catalog.crafts.some(r => r.name === M.EXCLUDED), false);
   const gold = M.catalog.crafts.find(r => r.name === '데코 트로피 상자(금)');assert.equal(gold.ingredients.find(i => i.name === '황금 주괴').required, 10);
@@ -61,8 +61,8 @@ test('an immediate task leaves unrelated queued tasks waiting', async () => {
   const { e } = await fixture({ stock: { 광석: 100, 천: 10 } });const queued = e.add({ kind: 'craft', name: '키트', count: 1 }), immediate = e.add({ kind: 'gather', name: '광석', count: 1 });
   await e.run(immediate.id);assert.equal(immediate.status, 'done');assert.equal(queued.status, 'waiting');
 });
-test('bag threshold is 95 by default, actual 94.99 passes, and 95 stops before paid action', async () => {
-  const { e, cli } = await fixture({ stock: { 천: 10, 광석: 100 } });assert.equal(e.preferences.limit, 95);
+test('bag check is opt-in and its default threshold stops paid actions at 95', async () => {
+  const { e, cli } = await fixture({ stock: { 천: 10, 광석: 100 } });assert.equal(e.preferences.bagCheck, false);assert.equal(e.preferences.limit, 95);e.preferences.bagCheck = true;
   cli.weight = 94.99;await e.guard();cli.weight = 95;e.add({ kind: 'craft', name: '키트', count: 1 });await e.run();
   assert.equal(e.terminal.type, 'error');assert.equal(cli.calls.filter(x => x.command === 'execute_crafting').length, 0);
 });

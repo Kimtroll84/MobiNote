@@ -15,7 +15,7 @@ const {port,connect,delay}=require('./check_ui.cjs');
   await client.js("document.getElementById('retry-interrupted-popover').hidePopover();document.getElementById('retry-interrupted').click()");
   assert.equal(await client.js("document.getElementById('apply-settings').disabled"),false);
   await client.js("document.getElementById('apply-settings').click()");await delay(300);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(folder,'settings.json'),'utf8')).retryInterrupted,false);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(folder,'data','settings.json'),'utf8')).retryInterrupted,false);
   await client.js("document.getElementById('settings-open').click()");
   assert.equal(await client.js("document.getElementById('retry-interrupted').checked"),false);
   assert.equal(await client.js("document.getElementById('apply-settings').disabled"),true);

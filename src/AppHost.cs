@@ -37,7 +37,7 @@ namespace MobiNote {
   }
  }
  internal sealed class AppHost:Form {
-  private readonly string root,settingsFile;
+  private readonly string root,settingsFile,logsDirectory,webViewProfile;
   private readonly JavaScriptSerializer json=new JavaScriptSerializer{MaxJsonLength=32*1024*1024,RecursionLimit=1000};
   private readonly WebView2 mainView=new WebView2();
   private readonly HashSet<string> reads=new HashSet<string>{"status","capabilities","get_gatherable_items","get_craftable_items","get_alterable_items","get_altering_works","get_items","get_my_info","get_activity","get_currencies"};
@@ -57,7 +57,7 @@ namespace MobiNote {
    try{var row=new{schema=1,session=traceSession,seq=++traceSequence,at=DateTime.UtcNow.ToString("o"),appMs=traceClock.Elapsed.TotalMilliseconds,@event=eventName,detail=detail};traceBuffer.Add(json.Serialize(row));if(traceBuffer.Count>=200)FlushTrace();}catch{}
   }
   private void FlushTrace(){
-   if(traceBuffer.Count==0)return;string text=String.Join(Environment.NewLine,traceBuffer.ToArray())+Environment.NewLine;traceBuffer.Clear();string file=Path.Combine(root,"agent-trace-"+DateTime.Now.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture)+".jsonl");
+   if(traceBuffer.Count==0)return;string text=String.Join(Environment.NewLine,traceBuffer.ToArray())+Environment.NewLine;traceBuffer.Clear();string file=Path.Combine(logsDirectory,"agent-trace-"+DateTime.Now.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture)+".jsonl");
    traceWrite=traceWrite.ContinueWith(previous=>{try{File.AppendAllText(file,text,new UTF8Encoding(false));}catch{}},TaskScheduler.Default);
   }
   private void ReceiveTrace(object value){
@@ -70,8 +70,8 @@ namespace MobiNote {
   [DllImport("user32.dll")]private static extern bool ReleaseCapture();
   [DllImport("user32.dll")]private static extern IntPtr SendMessage(IntPtr hwnd,int msg,IntPtr wparam,IntPtr lparam);
   internal AppHost(string folder){
-   root=folder;settingsFile=Path.Combine(root,"settings.json");Directory.CreateDirectory(Path.Combine(root,"user"));
-   Text="모비노트 0.9.11";StartPosition=FormStartPosition.CenterScreen;ClientSize=new Size(920,920);
+   root=folder;logsDirectory=PortablePaths.Logs(root);settingsFile=Path.Combine(PortablePaths.Data(root),"settings.json");webViewProfile=Path.Combine(PortablePaths.Data(root),"user");
+   Text="모비노트 0.9.12";StartPosition=FormStartPosition.CenterScreen;ClientSize=new Size(920,920);
    MinimumSize=new Size(Width,640);MaximumSize=new Size(Width,65535);MaximizeBox=false;AutoScaleMode=AutoScaleMode.Dpi;BackColor=ColorTranslator.FromHtml("#f6f9f1");
    Icon=new Icon(Path.Combine(root,"content/ui/assets/MobiNote_A.ico"));mainView.Dock=DockStyle.Fill;Controls.Add(mainView);
    positionTimer.Tick+=(sender,e)=>{positionTimer.Stop();if(agent!=null&&!agent.IsDisposed&&agent.Visible)Post(mainView,"agent-position",new{x=agent.Left,y=agent.Top});};
@@ -84,8 +84,9 @@ namespace MobiNote {
     string runtimeVersion=CoreWebView2Environment.GetAvailableBrowserVersionString();
     var options=new CoreWebView2EnvironmentOptions();options.AdditionalBrowserArguments="--disable-background-timer-throttling --disable-renderer-backgrounding";
     int debugPort;if(Int32.TryParse(Environment.GetEnvironmentVariable("MOBINOTE_DEBUG_PORT"),out debugPort)&&debugPort>1024&&debugPort<65536)options.AdditionalBrowserArguments+=" --remote-debugging-address=127.0.0.1 --remote-debugging-port="+debugPort;
-    environment=await CoreWebView2Environment.CreateAsync(null,Path.Combine(root,"user"),options);
+    environment=await CoreWebView2Environment.CreateAsync(null,webViewProfile,options);
     preferences=File.Exists(settingsFile)?Parse(File.ReadAllText(settingsFile,Encoding.UTF8)):new Dictionary<string,object>();
+    if(!preferences.ContainsKey("agentTraceEnabled"))preferences["agentTraceEnabled"]=true;
     appInfo=Parse(File.ReadAllText(Path.Combine(root,"content/app-info.json"),Encoding.UTF8));appInfo["runtime"]="C# + WebView2";appInfo["webView2Version"]=runtimeVersion;Trace("session-start",new{version=Value(appInfo,"version"),purpose="agent-dialogue-recording"});
     await Configure(mainView,false);mainView.CoreWebView2.NavigationCompleted+=async(sender,e)=>{if(e.IsSuccess){await NormalizeSize(this,mainView,920,920,true);CenterToScreen();ready=true;}};mainView.CoreWebView2.Navigate("https://mobinote.example/ui/index.html");
    }catch(Exception error){Log("errors.log",new{eventName="startup",message=error.ToString()});MessageBox.Show(this,"앱을 시작하지 못했어요.\nMicrosoft Edge WebView2 Runtime과 .NET Framework 4.8이 필요해요.\n\n"+error.Message,"모비노트",MessageBoxButtons.OK,MessageBoxIcon.Error);allowClose=true;Close();}
@@ -130,12 +131,12 @@ namespace MobiNote {
     case "capture-main":
      if(String.IsNullOrEmpty(Environment.GetEnvironmentVariable("MOBINOTE_DEBUG_PORT")))throw new Exception("진단 모드에서만 사용할 수 있어요.");
      Show();WindowState=FormWindowState.Normal;BringToFront();Activate();mainView.Visible=true;mainView.Focus();await Task.Delay(500);
-     string screenshot=Path.Combine(root,"webview-preview.png");
+     string screenshot=Path.Combine(logsDirectory,"webview-preview.png");
      using(var stream=File.Create(screenshot))await mainView.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,stream);
      return screenshot;
     case "capture-agent":
      if(String.IsNullOrEmpty(Environment.GetEnvironmentVariable("MOBINOTE_DEBUG_PORT"))||agentView==null)throw new Exception("표시 중인 에이전트 진단 창이 없어요.");
-     string agentShot=Path.Combine(root,"agent-preview.png");
+     string agentShot=Path.Combine(logsDirectory,"agent-preview.png");
      using(var stream=File.Create(agentShot))await agentView.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,stream);
      return agentShot;
     case "show-picker":
@@ -237,7 +238,7 @@ namespace MobiNote {
   }
   private void DestroyAgent(){if(agent!=null&&!agent.IsDisposed)Trace("agent-window",new{visible=false,mode="separate"});positionTimer.Stop();if(agent!=null&&!agent.IsDisposed){var old=agent;agent=null;agentView=null;try{preferences["agentPosition"]=new Dictionary<string,object>{{"x",old.Left},{"y",old.Top}};SaveSettings(preferences);Post(mainView,"agent-position",preferences["agentPosition"]);}catch(Exception error){Log("diagnostics.log",new{@event="agent-position-save",message=error.Message});}old.AllowClose=true;old.Close();old.Dispose();}}
   private void SaveSettings(object value){string next=settingsFile+".next";File.WriteAllText(next,json.Serialize(value),new UTF8Encoding(false));if(File.Exists(settingsFile))File.Replace(next,settingsFile,null);else File.Move(next,settingsFile);}
-  private void Log(string filename,object value){var row=value as Dictionary<string,object>??Parse(json.Serialize(value));row["at"]=DateTime.UtcNow.ToString("o");File.AppendAllText(Path.Combine(root,filename),json.Serialize(row)+Environment.NewLine,new UTF8Encoding(false));}
+  private void Log(string filename,object value){var row=value as Dictionary<string,object>??Parse(json.Serialize(value));row["at"]=DateTime.UtcNow.ToString("o");File.AppendAllText(Path.Combine(logsDirectory,filename),json.Serialize(row)+Environment.NewLine,new UTF8Encoding(false));}
   private void Post(WebView2 view,string channel,object value){if(!closing&&!(rendererFailed&&view==mainView)&&view!=null&&!view.IsDisposed&&view.CoreWebView2!=null)view.CoreWebView2.PostWebMessageAsJson(json.Serialize(new{@event=channel,data=value}));}
   private void Reply(WebView2 view,object id,bool ok,object data,object error){if(!closing&&!(rendererFailed&&view==mainView)&&view!=null&&!view.IsDisposed&&view.CoreWebView2!=null)view.CoreWebView2.PostWebMessageAsJson(json.Serialize(new{reply=id,ok=ok,data=data,error=error}));}
   private Dictionary<string,object> Parse(string value){return json.Deserialize<Dictionary<string,object>>(value);}

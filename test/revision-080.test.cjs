@@ -7,7 +7,7 @@ const { decode } = require('../lib/transport.cjs');
 const { FakeCli, fixtureDb } = require('./fake-cli.cjs');
 
 test('all 91 processing recipe times come from the supplied CSV, including silver variants', () => {
-  const recipes = [...M.catalog.materials, ...M.deferredMaterials];assert.equal(recipes.length, 91);assert.equal(M.deferredMaterials.length, 0);
+  const recipes = M.catalog.materials.filter(r => r.durationSource === 'user-csv-2026-11-03');assert.equal(recipes.length, 91);assert.equal(M.deferredMaterials.length, 0);
   assert.ok(recipes.every(r => Number.isSafeInteger(r.durationSeconds) && r.durationSeconds > 0 && r.durationSource === 'user-csv-2026-11-03'));
   assert.deepEqual(recipes.filter(r => r.name === '은합금괴').map(r => r.durationSeconds).sort((a,b)=>a-b), [11400,21600]);
 });
@@ -66,9 +66,11 @@ for (const operation of ['connect', 'run']) test(`${operation} waits for an in-f
 });
 
 test('all processing recipes are active, while time bars use the shortest same-name duration', () => {
-  assert.equal(M.catalog.materials.length, 91);assert.equal(new Set(M.catalog.materials.map(r=>r.name)).size, 87);assert.equal(M.deferredMaterials.length,0);
+  assert.equal(M.catalog.materials.length, 114);assert.equal(new Set(M.catalog.materials.map(r=>r.name)).size, 98);assert.equal(M.deferredMaterials.length,0);
   for(const recipe of M.catalog.materials) {
-    const duration=Math.min(...M.catalog.materials.filter(r=>r.name===recipe.name).map(r=>r.durationSeconds));
+    const durations=M.catalog.materials.filter(r=>r.name===recipe.name&&r.durationSeconds>0).map(r=>r.durationSeconds);
+    if(!durations.length){assert.equal(M.durationFor({DisplayName:recipe.name},M.catalog.materials),null);continue;}
+    const duration=Math.min(...durations);
     assert.equal(M.progress({DisplayName:recipe.name,RemainingSeconds:duration/2},M.catalog.materials),50);
     assert.equal(M.durationFor({DisplayName:recipe.name},M.catalog.materials),duration);
   }

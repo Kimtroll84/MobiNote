@@ -4,8 +4,8 @@ const assert=require('node:assert/strict');
 const {position}=require('../lib/agent-position.cjs');
 const {Engine}=require('../lib/engine.cjs');
 const {FakeCli}=require('./fake-cli.cjs');
-test('agent options default on and preserve independent values when embedded',()=>{
-  const e=new Engine(new FakeCli());assert.equal(e.snapshot().preferences.agentSeparate,true);assert.equal(e.snapshot().preferences.agentOnTop,true);
+test('agent defaults to embedded and preserves the window-on-top preference',()=>{
+  const e=new Engine(new FakeCli());assert.equal(e.snapshot().preferences.agentSeparate,false);assert.equal(e.snapshot().preferences.agentOnTop,true);
   e.preferences.agentSeparate=false;assert.equal(e.persistent().agentSeparate,false);assert.equal(e.persistent().agentOnTop,true);
 });
 test('fresh install starts with empty user lists and no remembered agent position',()=>{

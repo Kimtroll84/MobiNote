@@ -37,7 +37,7 @@ test('user stop during preparation leaves production unstarted and resumes with 
   interrupt=false;await e.prepareQueue();await e.run();assert.deepEqual(events.filter(x=>x[0]==='gather'),[['gather','광석',3],['gather','광석',2]]);assert.equal(job.completed,1);
 });
 test('production never begins if bag space check fails while preparing',async()=>{
-  const {e,cli}=await setup({천:2});e.add({kind:'craft',name:'키트',count:1});e.gather=Engine.prototype.gather.bind(e);cli.weight=95;await e.run();
+  const {e,cli}=await setup({천:2});e.preferences.bagCheck=true;e.add({kind:'craft',name:'키트',count:1});e.gather=Engine.prototype.gather.bind(e);cli.weight=95;await e.run();
   assert.equal(e.terminal.type,'error');assert.equal(cli.calls.some(c=>/^execute_/.test(c.command)),false);assert.equal(e.queue[0].status,'stopped');
 });
 for(const locked of [false,true])test(`one-item gathering retries transient invalid_state and accepts requested cancellation (locked=${locked})`,async()=>{

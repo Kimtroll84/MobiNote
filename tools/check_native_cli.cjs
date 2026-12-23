@@ -18,7 +18,7 @@ const root=path.resolve(__dirname,'..'),folder=path.resolve(process.argv[2]),fix
   await invoke('run');let state;
   for(let i=0;i<150;i++){state=(await invoke('bootstrap')).state;if(!state.running)break;await delay(100);}
   assert.equal(state.terminal.type,'done',JSON.stringify(state.terminal));assert.deepEqual(state.queue.map(t=>t.completed),[2,2]);assert.equal(state.queue[1].finalRegistration,true);
-  const responseLog=fs.readFileSync(path.join(folder,'diagnostics.log'),'utf8').trim().split('\n').map(JSON.parse);
+  const responseLog=fs.readFileSync(path.join(folder,'logs','diagnostics.log'),'utf8').trim().split('\n').map(JSON.parse);
   assert.ok(responseLog.some(r=>r.event==='craft-cli-response'&&r.request.displayName===craft.name));
   await invoke('clear');
   const stateFile=path.join(fixture,'fake-state.json'),slow=JSON.parse(fs.readFileSync(stateFile,'utf8'));slow.slow=true;fs.writeFileSync(stateFile,JSON.stringify(slow));
