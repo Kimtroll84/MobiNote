@@ -33,7 +33,7 @@
   await native.call('publish-state',{state:engine.snapshot()});
  })();
  function idle(){if(engine.running||engine.refreshing)throw new Error('실행이 끝난 뒤 설정해 주세요.');}
- function catalog(){return {...engine.db,materialReferences:M.deferredMaterials,defaultManualMaterials:MobiModules.require('/data/default-manual-materials.json')};}
+ function catalog(){return {...engine.db,materialReferences:M.deferredMaterials,directPurchaseMaterials:MobiModules.require('/data/default-manual-materials.json')};}
  async function showAgent(){
   const embedded=engine.preferences.agentSeparate===false;
   native.call('trace-events',{events:[{event:'agent-visibility',visible:true,mode:embedded?'embedded':'separate',clientAtMs:performance.timeOrigin+performance.now()}]}).catch(()=>{});agentVisible=embedded;native.emit('agent-visible',embedded);
@@ -66,12 +66,12 @@
    case 'choose-cli':idle();return native.call('choose-cli');
    case 'close-app':if(engine.running)throw new Error('작업을 중단한 뒤 닫아 주세요.');clearInterval(pollingTimer);await native.call('close-app');return;
    case 'settings':{
-    idle();const manualMaterials=input.manualMaterials??engine.preferences.manualMaterials;if(!Array.isArray(manualMaterials)||manualMaterials.some(n=>typeof n!=='string'||!engine.db.gather.some(r=>r.name===n)))throw new Error('직접 준비할 채집 재료를 확인해 주세요.');
+    idle();
     const refill=Number(input.processingRefillRounds??2);if(!Number.isSafeInteger(refill)||refill<1||refill>999)throw new Error('재료 준비 분량은 1~999회분으로 입력해 주세요.');
     const n=Number(input.limit),minutes=Number(input.cycleMinutes||0);
     if(!Number.isInteger(n)||n<1||n>100||!Number.isFinite(minutes)||minutes<0||(input.cycleTimeEnabled&&minutes<=0))throw new Error('가방 공간 기준과 SET 반복 시간을 확인해 주세요.');
     if(input.cliPath&&input.cliPath!==transport.file){await transport.setPath(input.cliPath);engine.connected=false;engine.wingsStale=true;}
-    Object.assign(engine.preferences,{cliPath:transport.file,processingRefillRounds:refill,strictOrder:input.strictOrder===true,bagCheck:input.bagCheck===true,limit:n,fantasyMembership:input.fantasyMembership!==false,retryInterrupted:input.retryInterrupted!==false,manualMaterialsEnabled:input.manualMaterialsEnabled===true,manualMaterials:[...new Set(manualMaterials)],cycleTimeEnabled:input.cycleTimeEnabled===true,cycleMinutes:minutes,agentTraceEnabled:input.agentTraceEnabled===true,agentSeparate:input.agentSeparate!==false,agentOnTop:input.agentOnTop!==false,agentCharacter:input.agentCharacter==='B'?'B':'A'});
+    Object.assign(engine.preferences,{cliPath:transport.file,processingRefillRounds:refill,strictOrder:input.strictOrder===true,bagCheck:input.bagCheck===true,limit:n,fantasyMembership:input.fantasyMembership!==false,retryInterrupted:input.retryInterrupted!==false,cycleTimeEnabled:input.cycleTimeEnabled===true,cycleMinutes:minutes,agentTraceEnabled:input.agentTraceEnabled===true,agentSeparate:input.agentSeparate!==false,agentOnTop:input.agentOnTop!==false,agentCharacter:input.agentCharacter==='B'?'B':'A'});
     engine.publish();if(await native.call('agent-visible'))await showAgent();return;
    }
    case 'favorite':{

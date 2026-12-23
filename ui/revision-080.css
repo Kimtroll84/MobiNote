@@ -154,7 +154,6 @@
 .facility-picker .dialog-title{padding:12px 14px;background:#eef4e5;cursor:move;touch-action:none;margin:0}.facility-picker .dialog-title h2{font-size:16px}.facility-picker #picker-facility{width:calc(100% - 28px);margin:12px 14px;padding:8px}.facility-picker #picker-list{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;padding:0 14px 14px;max-height:340px;overflow-y:auto;scrollbar-gutter:stable}.facility-picker .product-chip small{font-size:11px;opacity:.7}.product-chip.unavailable{background:#faeeeb;color:#a47770;border-color:#e5cdc7}
 #settings .setting-row:has(#strict-order) label{font-size:12px}#processing-refill{width:45px;text-align:center}
 
-.manual-material-option{flex-wrap:wrap}.manual-material-option label{font-size:12px}#choose-manual-materials{font-size:12px;padding:6px 9px}#manual-material-picker{width:450px}#manual-material-search{width:100%;margin-bottom:12px}#manual-material-list{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-height:360px;overflow:auto;padding:4px}#manual-material-list label{display:flex;align-items:center;gap:5px;font-size:13px}#manual-material-close{border:0;font-size:24px;padding:0 4px;line-height:1}
 
 /* Keep facility names and status text aligned at every countdown update. */
 .facility-slot{text-align:left;line-height:1.4}
