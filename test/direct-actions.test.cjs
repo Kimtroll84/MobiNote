@@ -24,7 +24,7 @@ for (const reregister of [false,true]) test(`direct collection (reregister=${rer
 });
 test('direct slot additions allow duplicate products, fill only selected slots, and do not auto-collect',async()=>{
   const {e,cli}=await setup(false);cli.works=[{DisplayName:'C',FacilityName:'시설',State:'InProgress',IsCompleted:false}];
-  assert.equal(await e.availableSlots('시설'),6);
+  assert.equal(await e.availableSlots('시설'),7);
   await e.runImmediate({kind:'register',facility:'시설',pattern:['B','B','B']});
   assert.equal(cli.works.length,4);assert.equal(e.queue.length,0);assert.equal(e.terminal.type,'done');
   assert.equal(cli.calls.filter(c=>c.command==='execute_altering').length,3);
@@ -32,19 +32,19 @@ test('direct slot additions allow duplicate products, fill only selected slots, 
 });
 for(const queued of [false,true])test(`completed slots are collected before registration and finish without waiting (queued=${queued})`,async()=>{
   const {e,cli}=await setup(false);
-  cli.works=Array.from({length:7},(_,i)=>({DisplayName:'B',FacilityName:'시설',State:i<3?'Completed':'InProgress',IsCompleted:i<3}));
+  cli.works=Array.from({length:8},(_,i)=>({DisplayName:'B',FacilityName:'시설',State:i<3?'Completed':'InProgress',IsCompleted:i<3}));
   assert.equal(await e.availableSlots('시설'),3);
   const config={kind:'register',facility:'시설',pattern:['B','B','B']};
   if(queued){const job=e.add(config);await e.run();assert.equal(job.status,'done');assert.equal(job.completed,3);}else await e.runImmediate(config);
-  assert.equal(e.terminal.type,'done');assert.equal(cli.works.length,7);
+  assert.equal(e.terminal.type,'done');assert.equal(cli.works.length,8);
   const actions=cli.calls.filter(c=>['complete_altering_work','execute_altering'].includes(c.command));
   assert.deepEqual(actions.map(c=>c.command),['complete_altering_work','execute_altering','execute_altering','execute_altering']);
   assert.ok(cli.works.every(w=>!w.IsCompleted));
 });
 
 test('slot count is rechecked before any paid registration when another game action filled it',async()=>{
-  const {e,cli}=await setup(false);assert.equal(await e.availableSlots('시설'),7);
-  cli.works=Array.from({length:6},()=>({DisplayName:'C',FacilityName:'시설',State:'InProgress',IsCompleted:false}));
+  const {e,cli}=await setup(false);assert.equal(await e.availableSlots('시설'),8);
+  cli.works=Array.from({length:7},()=>({DisplayName:'C',FacilityName:'시설',State:'InProgress',IsCompleted:false}));
   await e.runImmediate({kind:'register',facility:'시설',pattern:['B','B']});
   assert.equal(e.terminal.type,'error');assert.match(e.terminal.text,/빈 가공 슬롯/);
   assert.equal(cli.calls.some(c=>c.command==='execute_altering'),false);assert.equal(e.queue.length,0);

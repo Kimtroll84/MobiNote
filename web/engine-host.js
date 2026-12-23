@@ -33,7 +33,7 @@
   await native.call('publish-state',{state:engine.snapshot()});
  })();
  function idle(){if(engine.running||engine.refreshing)throw new Error('실행이 끝난 뒤 설정해 주세요.');}
- function catalog(){return {...engine.db,materialReferences:M.deferredMaterials,directPurchaseMaterials:MobiModules.require('/data/default-manual-materials.json')};}
+ function catalog(){return {...engine.db,slotCount:M.SLOT_COUNT,materialReferences:M.deferredMaterials,directPurchaseMaterials:MobiModules.require('/data/default-manual-materials.json')};}
  async function showAgent(){
   const embedded=engine.preferences.agentSeparate===false;
   native.call('trace-events',{events:[{event:'agent-visibility',visible:true,mode:embedded?'embedded':'separate',clientAtMs:performance.timeOrigin+performance.now()}]}).catch(()=>{});agentVisible=embedded;native.emit('agent-visible',embedded);

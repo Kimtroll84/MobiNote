@@ -250,7 +250,7 @@ function confirmShortage(n) {
   return new Promise(resolve => { const finish = answer => { $('shortage').close();$('shortage').onclose = null;resolve(answer); };$('shortage-no').onclick = () => finish(false);$('shortage-yes').onclick = () => finish(true);$('shortage').onclose = () => resolve(false); });
 }
 function facilityWorks(name){return state.works.filter(w=>w.FacilityName===name);}
-function facilityAvailable(name){return Math.max(0,7-facilityWorks(name).filter(w=>!isDone(w)).length);}
+function facilityAvailable(name){return Math.max(0,db.slotCount-facilityWorks(name).filter(w=>!isDone(w)).length);}
 function pendingFor(name){return facilityPlan.filter(id=>byId.get(id)?.facility===name);}
 function planStock(){
  const stock={...(state.stock||{})};for(const id of facilityPlan)for(const i of byId.get(id)?.ingredients||[])stock[i.name]=Math.max(0,(stock[i.name]||0)-i.required);return stock;
@@ -264,9 +264,9 @@ function facilitySlotMarkup(name,detail=false){
   return {id,recipe,missing};
  });
  const works=facilityWorks(name),pending=planned.filter(entry=>entry.recipe?.facility===name);const assigned=new Map();
- for(let i=0;i<7;i++)if(!works[i]&&pending.length)assigned.set(i,pending.shift());
- for(let i=0;i<7;i++)if(works[i]&&isDone(works[i])&&pending.length)assigned.set(i,pending.shift());
- return Array.from({length:7},(_,i)=>{
+ for(let i=0;i<db.slotCount;i++)if(!works[i]&&pending.length)assigned.set(i,pending.shift());
+ for(let i=0;i<db.slotCount;i++)if(works[i]&&isDone(works[i])&&pending.length)assigned.set(i,pending.shift());
+ return Array.from({length:db.slotCount},(_,i)=>{
   const w=works[i],entry=assigned.get(i),id=entry?.id,recipe=entry?.recipe,missing=entry?.missing;
   const nameLabel=recipe?.name||w?.DisplayName||'',status=id?'등록 예정':w?isDone(w)?'완료':w.State==='NotStarted'?'대기':workRemaining(w)===0?'완료 확인 중':seconds(workRemaining(w)):'빈 슬롯';
   return `<button class="facility-slot ${id?'planned'+(missing?' needs-gather':''):w?isDone(w)?'complete':'working':'empty'}" data-facility="${escape(name)}" data-slot="${i}" ${id?`data-planned="${escape(id)}"`:''} title="${escape(nameLabel+' · '+status+(id&&w?' · 기존 완료품 수령 후 등록':''))}" ${state.running?'disabled':''}><span>${escape(nameLabel)||'＋'}</span>${nameLabel?`<small>${escape(detail?status:id?'예정':isDone(w)?'✓':'◷')}</small>`:''}</button>`;

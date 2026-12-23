@@ -19,7 +19,7 @@ test('startup fills SET and another processing facility before gathering for cra
   await e.run();const actions=cli.calls.filter(c=>/^execute_|complete_altering/.test(c.command));
   const firstGather=actions.findIndex(c=>c.command==='execute_gathering');
   assert.equal(actions.slice(0,firstGather).filter(c=>c.command==='execute_altering'&&c.body.displayName==='B').length,7);
-  assert.equal(actions.slice(0,firstGather).filter(c=>c.command==='execute_altering'&&c.body.displayName==='C').length,7);
+  assert.equal(actions.slice(0,firstGather).filter(c=>c.command==='execute_altering'&&c.body.displayName==='C').length,8);
   assert.equal(set.completed,7);assert.equal(material.completed,10);
   assert.equal(actions.filter(c=>c.command==='execute_altering'&&c.body.displayName==='C').length,10);
 });
@@ -27,16 +27,16 @@ test('SET registers first; a full facility defers ordinary processing until afte
   const {e,cli}=await setup();const set=e.add({kind:'cycle',facility:'시설',pattern:['B'],repeatCount:14});
   const material=e.add({kind:'materials',name:'A',count:2}),craft=e.add({kind:'craft',name:'키트',count:1});
   await e.run();const actions=cli.calls.filter(c=>['execute_altering','execute_crafting','complete_altering_work'].includes(c.command));
-  assert.deepEqual(actions.slice(0,7).map(c=>c.body.displayName),Array(7).fill('B'));
-  assert.equal(actions[7].command,'execute_crafting');assert.equal(actions[8].command,'complete_altering_work');
-  assert.deepEqual(actions.slice(9,11).map(c=>c.body.displayName),['A','A']);
+  assert.deepEqual(actions.slice(0,8).map(c=>c.body.displayName),Array(8).fill('B'));
+  assert.equal(actions[8].command,'execute_crafting');assert.equal(actions[9].command,'complete_altering_work');
+  assert.deepEqual(actions.slice(10,12).map(c=>c.body.displayName),['A','A']);
   assert.equal(set.completed,14);assert.equal(material.completed,2);assert.equal(craft.completed,1);assert.equal(e.terminal.type,'done');
 });
 test('waiting processing keeps the queue active and retries without repeating completed ordinary work',async()=>{
-  const {e,cli}=await setup(false);const material=e.add({kind:'materials',name:'A',count:8}),craft=e.add({kind:'craft',name:'키트',count:1});let waits=0;
+  const {e,cli}=await setup(false);const material=e.add({kind:'materials',name:'A',count:9}),craft=e.add({kind:'craft',name:'키트',count:1});let waits=0;
   e.delay=async ms=>{if(ms!==5000){await Promise.resolve();return;}assert.equal(e.running,true);if(++waits===2)for(const w of cli.works)Object.assign(w,{State:'Completed',IsCompleted:true,RemainingSeconds:0});};
-  await e.run();assert.equal(waits,2);assert.equal(material.completed,8);assert.equal(craft.completed,1);
-  assert.equal(cli.calls.filter(c=>c.command==='execute_crafting').length,1);assert.equal(cli.calls.filter(c=>c.command==='execute_altering').length,8);assert.equal(e.terminal.type,'done');
+  await e.run();assert.equal(waits,2);assert.equal(material.completed,9);assert.equal(craft.completed,1);
+  assert.equal(cli.calls.filter(c=>c.command==='execute_crafting').length,1);assert.equal(cli.calls.filter(c=>c.command==='execute_altering').length,9);assert.equal(e.terminal.type,'done');
 });
 test('a multi-batch ordinary craft finishes before any SET collection or refill',async()=>{
   const {e,cli}=await setup();const original=cli.action.bind(cli);

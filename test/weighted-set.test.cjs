@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const M=require('../lib/model.cjs');
 const {Engine}=require('../lib/engine.cjs');
 const {FakeCli,fixtureDb}=require('./fake-cli.cjs');
-for(const repeatCount of [1,2])test(`weighted 6:1 SET executes exactly ${repeatCount} lap(s), keeping ratio across seven-slot refills`,async()=>{
+for(const repeatCount of [1,2])test(`weighted 6:1 SET executes exactly ${repeatCount} lap(s), keeping ratio across eight-slot refills`,async()=>{
   const db=fixtureDb(),cli=new FakeCli({db,stock:{천:100},autoComplete:true});let now=0;
   const e=new Engine(cli,{}, {db,now:()=>now,delay:async ms=>{now+=ms;await Promise.resolve();}});await e.connect();
   const pattern=[...Array(6).fill('B'),'C'],job=e.add({kind:'cycle',facility:'시설',pattern,repeatCount,gatherBatches:10});

@@ -27,8 +27,11 @@ test('multi-output crafting capacity is measured in crafting batches', () => {
   const r = { kind: 'craft', produced: 3, ingredients: [{ name: '천', required: 2 }] };
   assert.deepEqual([M.capacity(r, { 천: 3 }, new Set(), 4).batches, M.capacity(r, { 천: 3 }, new Set(), 4).quantity], [1, 1]);
 });
-test('SET fills all seven slots by selection order and obsolete repeat tasks are rejected', () => {
-  assert.deepEqual(M.fillPattern(['A', 'B']), ['A', 'B', 'A', 'B', 'A', 'B', 'A']);
+test('SET fills all eight slots by selection order and obsolete repeat tasks are rejected', () => {
+  assert.deepEqual(M.fillPattern(['A', 'B']), ['A', 'B', 'A', 'B', 'A', 'B', 'A', 'B']);
+  const register = { kind: 'register', facility: '시설' };
+  assert.equal(M.taskConfig({ ...register, pattern: Array(8).fill('A') }, fixtureDb()).pattern.length, 8);
+  assert.throws(() => M.taskConfig({ ...register, pattern: Array(9).fill('A') }, fixtureDb()), /가공품을 선택/);
   assert.throws(() => M.taskConfig({ kind: 'repeat' }));
   assert.throws(() => M.taskConfig({ kind: 'cycle', facility: 'wrong', pattern: ['A'] }, fixtureDb()));
   assert.throws(() => M.taskConfig({ kind: 'craft', name: '키트', count: 0 }, fixtureDb()));
@@ -48,9 +51,9 @@ test('partial crafting gathers only for affordable output and keeps a red reduct
 test('SET fills slots first before ordinary processing gets its turn', async () => {
   const { e, cli } = await fixture({ stock: { 광석: 100, 천: 100 } });
   e.add({ kind: 'cycle', facility: '시설', pattern: ['B', 'C'] });e.add({ kind: 'materials', name: 'A', count: 2 });
-  cli.onAction = () => { if (cli.works.length === 7) e.cancelReason = 'user'; };
-  await e.run();assert.deepEqual(cli.calls.filter(c => c.command === 'execute_altering').map(c => c.body.displayName), ['B', 'C', 'B', 'C', 'B', 'C', 'B']);
-  assert.equal(e.terminal.type, 'stopped');assert.equal(cli.works.length, 7);
+  cli.onAction = () => { if (cli.works.length === 8) e.cancelReason = 'user'; };
+  await e.run();assert.deepEqual(cli.calls.filter(c => c.command === 'execute_altering').map(c => c.body.displayName), ['B', 'C', 'B', 'C', 'B', 'C', 'B', 'C']);
+  assert.equal(e.terminal.type, 'stopped');assert.equal(cli.works.length, 8);
 });
 test('finite processing completes registered batches and ignores existing output stock', async () => {
   const { e, cli } = await fixture({ stock: { 광석: 50, A: 1000 }, autoComplete: true });const job = e.add({ kind: 'materials', name: 'A', count: 3 });
@@ -111,12 +114,12 @@ test('fresh inventory invalidates older missing-ingredient stock and produces a 
   assert.equal(e.snapshot().queue[0].possible, 2);assert.equal(e.snapshot().queue[0].insufficient, false);assert.equal(job.status, 'waiting');
 });
 
-test('cycling can resume a known facility queue, collect partial completions, and refill seven slots', async () => {
+test('cycling can resume a known facility queue, collect partial completions, and refill eight slots', async () => {
   const { e, cli } = await fixture({ stock: { 천: 100 } });const job = e.add({ kind: 'cycle', facility: '시설', pattern: ['B', 'C'] });
-  let registrations = 0;cli.onAction = () => { if (++registrations === 7) e.cancelReason = 'user'; };await e.run();
-  assert.equal(cli.works.length, 7);cli.works[0].IsCompleted = true;cli.works[0].State = 'Completed';
+  let registrations = 0;cli.onAction = () => { if (++registrations === 8) e.cancelReason = 'user'; };await e.run();
+  assert.equal(cli.works.length, 8);cli.works[0].IsCompleted = true;cli.works[0].State = 'Completed';
   await e.resume(job.id);cli.onAction = () => { e.cancelReason = 'user'; };await e.run();
-  assert.equal(job.completed, 1);assert.equal(cli.works.length, 7);assert.equal(cli.works.at(-1).DisplayName, 'C');
+  assert.equal(job.completed, 1);assert.equal(cli.works.length, 8);assert.equal(cli.works.at(-1).DisplayName, 'B');
 });
 
 test('cancelling a cycle during registration stops additional paid registrations', async () => {
